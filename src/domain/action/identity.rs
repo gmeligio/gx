@@ -96,10 +96,10 @@ impl Version {
     /// Returns None for non-semver versions (SHAs, branches).
     #[must_use]
     pub fn precision(&self) -> Option<VersionPrecision> {
-        let stripped = version_of(&self.0);
+        let version = version_of(&self.0);
 
         // Strip pre-release suffix (everything after the first '-') before counting components
-        let base = stripped.split('-').next().unwrap_or(stripped);
+        let base = version.split('-').next().unwrap_or(version);
 
         let parts: Vec<&str> = base.split('.').collect();
         match parts.as_slice() {
@@ -135,11 +135,11 @@ impl Version {
     /// Non-semver (SHAs, branches) → None.
     #[must_use]
     pub fn specifier(&self) -> Option<String> {
-        let stripped = version_of(&self.0);
+        let version = version_of(&self.0);
 
         match self.precision()? {
-            VersionPrecision::Major | VersionPrecision::Minor => Some(format!("^{stripped}")),
-            VersionPrecision::Patch => Some(format!("~{stripped}")),
+            VersionPrecision::Major | VersionPrecision::Minor => Some(format!("^{version}")),
+            VersionPrecision::Patch => Some(format!("~{version}")),
         }
     }
 }

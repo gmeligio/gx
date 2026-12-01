@@ -33,17 +33,17 @@ impl Forge {
         }
     }
 
-    /// This forge's tag convention: the **Version tag** naming `version`.
+    /// This forge's tag convention: the **Version tag** naming `label`.
     ///
-    /// GitHub prefixes a bare version with `v` (`4.1.0` → `v4.1.0`). Labels that
+    /// GitHub prefixes a bare **Version** with `v` (`4.1.0` → `v4.1.0`). Labels that
     /// are already tags or refs (`v4`, `V4`, `main`) are returned unchanged.
     #[must_use]
-    pub fn version_tag(self, version: &str) -> Version {
+    pub fn version_tag(self, label: &str) -> Version {
         match self {
-            Self::GitHub if version.starts_with(|c: char| c.is_ascii_digit()) => {
-                Version(format!("v{version}"))
+            Self::GitHub if label.starts_with(|c: char| c.is_ascii_digit()) => {
+                Version(format!("v{label}"))
             }
-            Self::GitHub => Version::from(version),
+            Self::GitHub => Version::from(label),
         }
     }
 }

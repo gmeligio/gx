@@ -209,23 +209,23 @@ impl From<&str> for Specifier {
 /// Handles common formats like `"v4"`, `"v4.1"`, `"v4.1.2"`, `"4.1.2"`.
 ///
 /// Visible to the whole crate so `domain::remediation` can reuse it rather than
-/// keeping a second, drifting copy of the `v`-stripping and `.0` padding rules.
-pub(crate) fn parse_semver(version: &str) -> Option<semver::Version> {
-    let normalized = version_of(version);
+/// keeping a second, drifting copy of the `.0` padding rules.
+pub(crate) fn parse_semver(tag: &str) -> Option<semver::Version> {
+    let version = version_of(tag);
 
     // Try parsing as-is
-    if let Ok(v) = semver::Version::parse(normalized) {
+    if let Ok(v) = semver::Version::parse(version) {
         return Some(v);
     }
 
     // Try adding .0 for versions like "4.1"
-    let with_patch = format!("{normalized}.0");
+    let with_patch = format!("{version}.0");
     if let Ok(v) = semver::Version::parse(&with_patch) {
         return Some(v);
     }
 
     // Try adding .0.0 for versions like "4"
-    let with_minor_patch = format!("{normalized}.0.0");
+    let with_minor_patch = format!("{version}.0.0");
     if let Ok(v) = semver::Version::parse(&with_minor_patch) {
         return Some(v);
     }

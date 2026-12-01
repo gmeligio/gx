@@ -209,7 +209,7 @@ mod tests {
     }
 
     #[test]
-    fn uses_ref_interpret_normalizes_version() {
+    fn uses_ref_interpret_applies_github_tag_convention() {
         let uses_ref = UsesRef::new(
             "actions/checkout".to_owned(),
             "abc123def456789012345678901234567890abcd".to_owned(),
@@ -217,7 +217,7 @@ mod tests {
         );
         let interpreted = uses_ref.interpret();
 
-        assert_eq!(interpreted.reference.label(), "v4"); // Should be normalized
+        assert_eq!(interpreted.reference.label(), "v4");
     }
 
     #[test]
