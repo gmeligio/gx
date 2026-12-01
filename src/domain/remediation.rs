@@ -7,6 +7,7 @@
 
 use super::action::identity::Version;
 use super::action::specifier::{Specifier, parse_semver};
+use super::resolution::Forge;
 
 /// What a user can do about an action with a known vulnerability.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -44,7 +45,7 @@ impl Remediation {
         };
         // From the parsed version, not the raw identifier, so `V46.0.1` and `2.37` reach
         // the user as `v46.0.1` and `v2.37.0`.
-        let fixed = Version::normalized(&patched.to_string());
+        let fixed = Forge::GitHub.version_tag(&patched.to_string());
 
         // `matches` reports a rangeless pin as unmatched, which is the verdict wanted here
         // — unlike `matches_version`, which exempts such pins because it asks whether a pin

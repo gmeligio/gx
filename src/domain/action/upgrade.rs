@@ -1,4 +1,4 @@
-use super::identity::{ActionId, Version, VersionPrecision};
+use super::identity::{ActionId, Version, VersionPrecision, version_of};
 use super::specifier::Specifier;
 use std::fmt;
 
@@ -64,11 +64,7 @@ fn extract_at_precision(
     precision: VersionPrecision,
     operator: char,
 ) -> Specifier {
-    let stripped = candidate
-        .0
-        .strip_prefix('v')
-        .or_else(|| candidate.0.strip_prefix('V'))
-        .unwrap_or(&candidate.0);
+    let stripped = version_of(&candidate.0);
 
     // Strip pre-release suffix to get the base version
     let base = stripped.split('-').next().unwrap_or(stripped);
@@ -197,18 +193,7 @@ pub fn find_upgrade_candidate(
 /// Attempts to parse a version string into a semver Version.
 /// Handles common formats like "v4", "v4.1", "v4.1.2", "4.1.2".
 fn parse_semver(version: &str) -> Option<semver::Version> {
-    // Strip leading 'v' or 'V' if present; also strip operators
-    let normalized = version
-        .trim_start_matches('^')
-        .trim_start_matches('~')
-        .strip_prefix('v')
-        .or_else(|| {
-            version
-                .trim_start_matches('^')
-                .trim_start_matches('~')
-                .strip_prefix('V')
-        })
-        .unwrap_or_else(|| version.trim_start_matches('^').trim_start_matches('~'));
+    let normalized = version_of(version.trim_start_matches('^').trim_start_matches('~'));
 
     // Try parsing as-is
     if let Ok(v) = semver::Version::parse(normalized) {

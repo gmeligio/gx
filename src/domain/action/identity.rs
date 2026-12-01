@@ -61,6 +61,15 @@ impl From<&str> for ActionId {
     }
 }
 
+/// The **Version** a **Version tag** names: `v4.1.0` and `4.1.0` both name `4.1.0`.
+///
+/// Accepts either case of the `v`, and returns labels without one unchanged,
+/// so it reads tags written under any forge's tag convention.
+#[must_use]
+pub fn version_of(tag: &str) -> &str {
+    tag.strip_prefix(['v', 'V']).unwrap_or(tag)
+}
+
 /// A version specifier (e.g., "v4", "v4.1.0").
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Version(pub String);
@@ -69,19 +78,6 @@ impl Version {
     #[must_use]
     pub fn as_str(&self) -> &str {
         &self.0
-    }
-
-    /// Create a normalized version with a 'v' prefix.
-    /// Only adds a 'v' prefix when the string starts with a digit (semver without prefix).
-    /// Non-numeric refs like branch names ("main", "develop") are returned as-is.
-    /// Examples: "4" -> "v4", "4.1.0" -> "v4.1.0", "v4" -> "v4", "main" -> "main".
-    #[must_use]
-    pub fn normalized(s: &str) -> Self {
-        if s.starts_with(|c: char| c.is_ascii_digit()) {
-            Self(format!("v{s}"))
-        } else {
-            Self(s.to_owned())
-        }
     }
 
     /// Select the highest version from a list.
@@ -100,11 +96,7 @@ impl Version {
     /// Returns None for non-semver versions (SHAs, branches).
     #[must_use]
     pub fn precision(&self) -> Option<VersionPrecision> {
-        let stripped = self
-            .0
-            .strip_prefix('v')
-            .or_else(|| self.0.strip_prefix('V'))
-            .unwrap_or(&self.0);
+        let stripped = version_of(&self.0);
 
         // Strip pre-release suffix (everything after the first '-') before counting components
         let base = stripped.split('-').next().unwrap_or(stripped);
@@ -143,11 +135,7 @@ impl Version {
     /// Non-semver (SHAs, branches) → None.
     #[must_use]
     pub fn specifier(&self) -> Option<String> {
-        let stripped = self
-            .0
-            .strip_prefix('v')
-            .or_else(|| self.0.strip_prefix('V'))
-            .unwrap_or(&self.0);
+        let stripped = version_of(&self.0);
 
         match self.precision()? {
             VersionPrecision::Major | VersionPrecision::Minor => Some(format!("^{stripped}")),
@@ -280,7 +268,19 @@ impl From<&str> for CommitDate {
 
 #[cfg(test)]
 mod tests {
-    use super::{ActionId, CommitSha, Version, VersionPrecision};
+    use super::{ActionId, CommitSha, Version, VersionPrecision, version_of};
+
+    #[test]
+    fn version_of_strips_either_case_of_v() {
+        assert_eq!(version_of("v4.1.0"), "4.1.0");
+        assert_eq!(version_of("V4"), "4");
+    }
+
+    #[test]
+    fn version_of_keeps_labels_without_prefix() {
+        assert_eq!(version_of("4.1"), "4.1");
+        assert_eq!(version_of("main"), "main");
+    }
 
     #[test]
     fn action_id_base_repo() {
@@ -340,19 +340,6 @@ mod tests {
         assert!(!CommitSha::is_valid(
             "a1b2c3d4e5f6789012345678901234567890abc!"
         )); // '!' is not hex
-    }
-
-    #[test]
-    fn version_normalized_with_v_prefix() {
-        assert_eq!(Version::normalized("v4").as_str(), "v4");
-        assert_eq!(Version::normalized("v4.1.0").as_str(), "v4.1.0");
-        assert_eq!(Version::normalized("V4").as_str(), "V4");
-    }
-
-    #[test]
-    fn version_normalized_without_v_prefix() {
-        assert_eq!(Version::normalized("4").as_str(), "v4");
-        assert_eq!(Version::normalized("4.1.0").as_str(), "v4.1.0");
     }
 
     #[test]
