@@ -162,7 +162,7 @@ fn out_of_range_pinned_sha_is_reresolved_within_range() {
     workflow_shas.insert(key.clone(), CommitSha::from(workflow_sha));
 
     // The pinned SHA only has v6 tags (out of range), so tidy re-resolves ^5,
-    // whose lookup tag is v5.
+    // whose version tag is v5.
     let registry = FakeRegistry::new().with_sha_tags(
         "actions/checkout",
         workflow_sha,

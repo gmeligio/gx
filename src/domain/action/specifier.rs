@@ -30,9 +30,7 @@ impl Specifier {
     #[must_use]
     pub fn parse(s: &str) -> Self {
         // Semver range: starts with ^ or ~
-        if s.strip_prefix('^')
-            .or_else(|| s.strip_prefix('~'))
-            .is_some()
+        if s.starts_with(['^', '~'])
             && let Ok(req) = semver::VersionReq::parse(s)
         {
             return Self::Range {
@@ -116,18 +114,11 @@ impl Specifier {
     /// Returns None for Ref and Sha.
     #[must_use]
     pub fn precision(&self) -> Option<VersionPrecision> {
-        match self {
-            Self::Range { raw, .. } => {
-                // Strip the operator (first char) and count dot-separated components
-                let rest = raw.get(1..)?;
-                match rest.split('.').count() {
-                    1 => Some(VersionPrecision::Major),
-                    2 => Some(VersionPrecision::Minor),
-                    3 => Some(VersionPrecision::Patch),
-                    _ => None,
-                }
-            }
-            Self::Ref(_) | Self::Sha(_) => None,
+        match self.version()?.split('.').count() {
+            1 => Some(VersionPrecision::Major),
+            2 => Some(VersionPrecision::Minor),
+            3 => Some(VersionPrecision::Patch),
+            _ => None,
         }
     }
 
