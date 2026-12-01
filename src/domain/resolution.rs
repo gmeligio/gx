@@ -32,6 +32,20 @@ impl Forge {
             Self::GitHub => "GITHUB_TOKEN",
         }
     }
+
+    /// This forge's tag convention: the **Version tag** naming `label`.
+    ///
+    /// GitHub prefixes a bare **Version** with `v` (`4.1.0` → `v4.1.0`). Labels that
+    /// are already tags or refs (`v4`, `V4`, `main`) are returned unchanged.
+    #[must_use]
+    pub fn version_tag(self, label: &str) -> Version {
+        match self {
+            Self::GitHub if label.starts_with(|c: char| c.is_ascii_digit()) => {
+                Version(format!("v{label}"))
+            }
+            Self::GitHub => Version::from(label),
+        }
+    }
 }
 
 impl fmt::Display for Forge {
@@ -192,7 +206,10 @@ impl<'reg, R: VersionRegistry> ActionResolver<'reg, R> {
     ///
     /// Returns `Error` if the registry lookup fails.
     pub fn resolve(&self, spec: &ActionSpec) -> Result<Resolved, Error> {
-        let version = Version::from(spec.specifier.to_lookup_tag());
+        let version = spec.specifier.version().map_or_else(
+            || Version::from(spec.specifier.as_str()),
+            |range_version| Forge::GitHub.version_tag(range_version),
+        );
         let commit = self.registry.lookup_sha(&spec.id, &version)?;
         // The specifier dictates the kind: a range resolves a semver tag, a
         // branch ref a branch, and a bare SHA a commit with no version label.
@@ -248,6 +265,19 @@ mod tests {
     };
     use crate::domain::action::resolved::ResolvedRef;
     use crate::domain::action::specifier::Specifier;
+
+    #[test]
+    fn github_version_tag_prefixes_bare_versions_with_v() {
+        assert_eq!(Forge::GitHub.version_tag("4").as_str(), "v4");
+        assert_eq!(Forge::GitHub.version_tag("4.1.0").as_str(), "v4.1.0");
+    }
+
+    #[test]
+    fn github_version_tag_keeps_existing_tags_and_refs() {
+        assert_eq!(Forge::GitHub.version_tag("v4.1.0").as_str(), "v4.1.0");
+        assert_eq!(Forge::GitHub.version_tag("V4").as_str(), "V4");
+        assert_eq!(Forge::GitHub.version_tag("main").as_str(), "main");
+    }
 
     #[test]
     fn resolve_success() {

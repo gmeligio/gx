@@ -4,6 +4,7 @@ use crate::domain::action::resolved::{Commit, ResolvedRef};
 use crate::domain::action::spec::Spec;
 use crate::domain::action::specifier::Specifier;
 use crate::domain::action::uses_ref::RefType;
+use crate::domain::resolution::Forge;
 use std::io::Write as _;
 use std::path::Path;
 use tempfile::NamedTempFile;
@@ -14,7 +15,7 @@ fn make_key(action: &str, specifier: &str) -> Spec {
 
 fn set_resolved(lock: &mut crate::domain::lock::Lock, action: &str, specifier: &str, sha: &str) {
     let spec = Spec::new(ActionId::from(action), Specifier::parse(specifier));
-    let version = Version::from(Specifier::parse(specifier).to_lookup_tag());
+    let version = Forge::GitHub.version_tag(spec.specifier.version().expect("range specifier"));
     lock.set(
         &spec,
         ResolvedRef::Tag(version),

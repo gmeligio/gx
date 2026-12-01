@@ -227,7 +227,6 @@ jobs:
         .versions_for(&ActionId::from("actions/checkout"))
         .next()
         .unwrap();
-    // Should normalize to v4
     assert_eq!(version.as_str(), "v4");
 }
 

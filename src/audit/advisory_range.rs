@@ -1,5 +1,6 @@
 //! Conservative advisory range matching, distinct from dependency selection.
 
+use crate::domain::action::identity::version_of;
 use semver::{Op, Version, VersionReq};
 
 /// Whether an advisory's range covers a locked version.
@@ -32,13 +33,10 @@ struct Locked {
     precision: Precision,
 }
 
-/// Strip a conventional `v` prefix and zero-pad partial versions.
+/// Read the version out of a version tag and zero-pad partial versions.
 /// Branches, SHAs, and other unparseable labels remain unknown.
 fn parse_locked(label: &str) -> Option<Locked> {
-    let bare = label
-        .strip_prefix('v')
-        .or_else(|| label.strip_prefix('V'))
-        .unwrap_or(label);
+    let bare = version_of(label);
 
     // Split prereleases before counting components: `3.0.0-beta.2` is exact.
     let (core, suffix) = bare.split_once('-').map_or((bare, ""), |(c, s)| (c, s));

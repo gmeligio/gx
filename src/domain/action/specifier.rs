@@ -1,4 +1,4 @@
-use super::identity::{CommitSha, Version, VersionPrecision};
+use super::identity::{CommitSha, Version, VersionPrecision, version_of};
 use super::resolved::ResolvedRef;
 use std::fmt;
 
@@ -30,9 +30,7 @@ impl Specifier {
     #[must_use]
     pub fn parse(s: &str) -> Self {
         // Semver range: starts with ^ or ~
-        if s.strip_prefix('^')
-            .or_else(|| s.strip_prefix('~'))
-            .is_some()
+        if s.starts_with(['^', '~'])
             && let Ok(req) = semver::VersionReq::parse(s)
         {
             return Self::Range {
@@ -97,18 +95,12 @@ impl Specifier {
         }
     }
 
-    /// Get the tag name used for GitHub API lookups (e.g., `"^6"` → `"v6"`).
+    /// The **Version** a range is written against (`"^6"` → `"6"`); `None` for a ref or SHA.
     #[must_use]
-    pub fn to_lookup_tag(&self) -> String {
+    pub fn version(&self) -> Option<&str> {
         match self {
-            Self::Range { raw, .. } => {
-                let rest = raw
-                    .strip_prefix('^')
-                    .or_else(|| raw.strip_prefix('~'))
-                    .unwrap_or(raw);
-                format!("v{rest}")
-            }
-            Self::Ref(s) | Self::Sha(s) => s.clone(),
+            Self::Range { raw, .. } => Some(raw.strip_prefix(['^', '~']).unwrap_or(raw)),
+            Self::Ref(_) | Self::Sha(_) => None,
         }
     }
 
@@ -122,18 +114,11 @@ impl Specifier {
     /// Returns None for Ref and Sha.
     #[must_use]
     pub fn precision(&self) -> Option<VersionPrecision> {
-        match self {
-            Self::Range { raw, .. } => {
-                // Strip the operator (first char) and count dot-separated components
-                let rest = raw.get(1..)?;
-                match rest.split('.').count() {
-                    1 => Some(VersionPrecision::Major),
-                    2 => Some(VersionPrecision::Minor),
-                    3 => Some(VersionPrecision::Patch),
-                    _ => None,
-                }
-            }
-            Self::Ref(_) | Self::Sha(_) => None,
+        match self.version()?.split('.').count() {
+            1 => Some(VersionPrecision::Major),
+            2 => Some(VersionPrecision::Minor),
+            3 => Some(VersionPrecision::Patch),
+            _ => None,
         }
     }
 
@@ -215,27 +200,23 @@ impl From<&str> for Specifier {
 /// Handles common formats like `"v4"`, `"v4.1"`, `"v4.1.2"`, `"4.1.2"`.
 ///
 /// Visible to the whole crate so `domain::remediation` can reuse it rather than
-/// keeping a second, drifting copy of the `v`-stripping and `.0` padding rules.
-pub(crate) fn parse_semver(version: &str) -> Option<semver::Version> {
-    // Strip leading 'v' or 'V' if present
-    let normalized = version
-        .strip_prefix('v')
-        .or_else(|| version.strip_prefix('V'))
-        .unwrap_or(version);
+/// keeping a second, drifting copy of the `.0` padding rules.
+pub(crate) fn parse_semver(tag: &str) -> Option<semver::Version> {
+    let version = version_of(tag);
 
     // Try parsing as-is
-    if let Ok(v) = semver::Version::parse(normalized) {
+    if let Ok(v) = semver::Version::parse(version) {
         return Some(v);
     }
 
     // Try adding .0 for versions like "4.1"
-    let with_patch = format!("{normalized}.0");
+    let with_patch = format!("{version}.0");
     if let Ok(v) = semver::Version::parse(&with_patch) {
         return Some(v);
     }
 
     // Try adding .0.0 for versions like "4"
-    let with_minor_patch = format!("{normalized}.0.0");
+    let with_minor_patch = format!("{version}.0.0");
     if let Ok(v) = semver::Version::parse(&with_minor_patch) {
         return Some(v);
     }
@@ -271,6 +252,21 @@ pub(super) fn higher_version<'ver>(a: &'ver Version, b: &'ver Version) -> &'ver 
 )]
 mod tests {
     use super::{ResolvedRef, Specifier, Version, parse_semver};
+
+    #[test]
+    fn version_of_a_range_drops_its_operator() {
+        assert_eq!(Specifier::parse("^6").version(), Some("6"));
+        assert_eq!(Specifier::parse("~1.15.2").version(), Some("1.15.2"));
+    }
+
+    #[test]
+    fn version_of_a_ref_or_sha_is_none() {
+        assert_eq!(Specifier::parse("main").version(), None);
+        assert_eq!(
+            Specifier::parse("1234567890123456789012345678901234567890").version(),
+            None
+        );
+    }
 
     #[test]
     fn matches_version_caret_in_range() {

@@ -228,10 +228,11 @@ mod tests {
     use crate::domain::action::identity::{ActionId, CommitSha};
     use crate::domain::action::specifier::Specifier;
     use crate::domain::action::uses_ref::RefType;
+    use crate::domain::resolution::Forge;
 
     fn set_resolved(lock: &mut Lock, action: &str, specifier: &str, sha: &str) {
         let spec = Spec::new(ActionId::from(action), Specifier::parse(specifier));
-        let version = Version::from(Specifier::parse(specifier).to_lookup_tag());
+        let version = Forge::GitHub.version_tag(spec.specifier.version().expect("range specifier"));
         lock.set(
             &spec,
             ResolvedRef::Tag(version),

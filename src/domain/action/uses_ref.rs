@@ -1,5 +1,6 @@
 use super::identity::{ActionId, CommitSha, Version};
 use crate::domain::file::actions::WorkflowAction;
+use crate::domain::resolution::Forge;
 use std::fmt;
 
 /// The type of reference that was resolved.
@@ -123,7 +124,7 @@ impl UsesRef {
     /// Interpret this reference into a typed [`WorkflowAction`].
     ///
     /// The kind is established once, here, so no consumer re-derives it:
-    /// - comment + 40-hex ref → [`ParsedRef::Pinned`] (normalized comment as version)
+    /// - comment + 40-hex ref → [`ParsedRef::Pinned`] (comment as its GitHub version tag)
     /// - comment + short ref → [`ParsedRef::Ref`] (ref is not a SHA; keep the comment)
     /// - no comment + 40-hex ref → [`ParsedRef::Sha`]
     /// - no comment + other ref → [`ParsedRef::Ref`] (tag or branch, undecidable yet)
@@ -133,9 +134,9 @@ impl UsesRef {
         let reference = match (self.comment.as_ref(), is_sha) {
             (Some(comment), true) => ParsedRef::Pinned {
                 sha: CommitSha::from(self.uses_ref.as_str()),
-                comment: Version::normalized(comment),
+                comment: Forge::GitHub.version_tag(comment),
             },
-            (Some(comment), false) => ParsedRef::Ref(Version::normalized(comment)),
+            (Some(comment), false) => ParsedRef::Ref(Forge::GitHub.version_tag(comment)),
             (None, true) => ParsedRef::Sha(CommitSha::from(self.uses_ref.as_str())),
             (None, false) => ParsedRef::Ref(Version::from(self.uses_ref.as_str())),
         };
@@ -208,7 +209,7 @@ mod tests {
     }
 
     #[test]
-    fn uses_ref_interpret_normalizes_version() {
+    fn uses_ref_interpret_applies_github_tag_convention() {
         let uses_ref = UsesRef::new(
             "actions/checkout".to_owned(),
             "abc123def456789012345678901234567890abcd".to_owned(),
@@ -216,7 +217,7 @@ mod tests {
         );
         let interpreted = uses_ref.interpret();
 
-        assert_eq!(interpreted.reference.label(), "v4"); // Should be normalized
+        assert_eq!(interpreted.reference.label(), "v4");
     }
 
     #[test]
