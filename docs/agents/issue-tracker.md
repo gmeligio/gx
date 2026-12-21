@@ -4,7 +4,8 @@ Issues live in `gmeligio/gx`. Use `gh` 2.94+ and pass `-R gmeligio/gx` (or set `
 
 ## Conventions
 
-- **Create**: `gh issue create --title "..." --type Bug|Feature|Task --label area:<area> --body-file -` with a heredoc body. Every issue gets one type and one area.
+- **Create**: `gh issue create --title "..." --type Bug|Feature|Task --label area:<area> --body-file -` with a heredoc body, then set its Priority. Every issue gets one type, one area and one priority; umbrellas get none.
+- **Set Priority** (`Urgent`/`High`/`Medium`/`Low`; `gh` has no flag): `gh api -X POST -H "X-GitHub-Api-Version: 2026-03-10" repos/gmeligio/gx/issues/<n>/issue-field-values -F 'issue_field_values[][field_id]=51752699' -f 'issue_field_values[][value]=High'`. List by priority with `--search "field.priority:High"`.
 - **Read**: `gh issue view <n> --json number,title,body,labels,comments`. Off a TTY, `--comments` alone prints only comments.
 - **List**: `gh issue list --state open --label <label> --json number,title,labels`.
 - **Comment / label**: `gh issue comment <n> --body "..."`; `gh issue edit <n> --add-label "..."` / `--remove-label "..."`.
