@@ -21,15 +21,24 @@ When a skill says **publish to the issue tracker**, create an issue. When it say
 
 One `area:*` label per issue, picked by the goal the issue protects, not the command it touches. Only the user adds or renames an area.
 
+Rows are in work order: most user benefit first.
+
 | Label | Goal it protects |
 |---|---|
-| `area:hardening` | Workflows you write can't be abused |
-| `area:supply-chain` | Third-party code you depend on can be trusted |
-| `area:updates` | Picking the right newer version |
 | `area:reproducibility` | Manifest, lock and workflows agree, so the same inputs give the same commits |
+| `area:updates` | Picking the right newer version |
 | `area:coverage` | gx sees every reference |
-| `area:portability` | gx works beyond github.com |
+| `area:supply-chain` | Third-party code you depend on can be trusted |
+| `area:hardening` | Workflows you write can't be abused |
 | `area:delivery` | gx is easy to get and safe to ship |
+| `area:portability` | gx works beyond github.com |
+
+Picking the next issue:
+
+1. Anything breaking CI or carrying a security advisory, any area.
+2. Higher Priority field.
+3. Earlier area in the table.
+4. Within an area: silent wrong output, then visible wrong output, then features, then refactors and tests.
 
 Tie-breakers:
 
