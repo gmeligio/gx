@@ -1,6 +1,6 @@
 [package]
 name = "gx"
-version = "0.8.5"
+version = "0.8.6"
 description = "CLI to manage Github Actions dependencies"
 authors = ["Eligio Mariño"]
 documentation = "https://docs.rs/gx"

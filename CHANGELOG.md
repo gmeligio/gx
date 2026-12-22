@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.6](https://github.com/gmeligio/gx/compare/v0.8.5...v0.8.6) - 2026-12-22
+
+### Fixed
+
+- *(deps)* bump serde_json and pin-project-lite for RustSec advisories ([#274](https://github.com/gmeligio/gx/pull/274))
+
+### Other
+
+- *(domain)* give the version-naming convention a single owner ([#253](https://github.com/gmeligio/gx/pull/253))
+
 ## [0.8.5](https://github.com/gmeligio/gx/compare/v0.8.4...v0.8.5) - 2026-10-24
 
 ### Added
